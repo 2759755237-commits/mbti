@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ARCH 2.0 赛博生存矩阵</title>
+    <title>ARCH 3.0 全栈认知动态模型</title>
     <style>
         :root {
             --bg-color: #0d1117;
@@ -12,9 +12,15 @@
             --accent-green: #2ea043;
             --accent-hover: #3fb950;
             --neon-blue: #58a6ff;
+            --neon-red: #ff7b72;
+            --neon-purple: #bc8cff;
             --border-color: #30363d;
+            --radar-grid: rgba(88, 166, 255, 0.2);
+            --radar-fill: rgba(46, 160, 67, 0.4);
         }
-        
+
+        * { box-sizing: border-box; }
+
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background-color: var(--bg-color);
@@ -24,302 +30,460 @@
             justify-content: center;
             align-items: center;
             min-height: 100vh;
+            padding: 20px;
         }
 
         .container {
             background-color: var(--panel-bg);
             border: 1px solid var(--border-color);
             border-radius: 12px;
-            padding: 40px;
-            max-width: 600px;
-            width: 90%;
-            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
-            text-align: center;
-        }
-
-        h1 {
-            color: var(--neon-blue);
-            margin-bottom: 10px;
-            font-size: 1.8em;
-            letter-spacing: 1px;
-        }
-
-        p.subtitle {
-            color: #8b949e;
-            font-size: 0.9em;
-            margin-bottom: 30px;
-        }
-
-        .question-text {
-            font-size: 1.2em;
-            line-height: 1.5;
-            margin-bottom: 30px;
-            text-align: left;
-            min-height: 80px;
-        }
-
-        .option-btn {
-            display: block;
+            padding: 40px 30px;
+            max-width: 650px;
             width: 100%;
-            background-color: transparent;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+            position: relative;
+            overflow: hidden;
+        }
+
+        h1, h2 { color: var(--neon-blue); margin-top: 0; }
+        .subtitle { color: #8b949e; font-size: 0.9em; margin-bottom: 30px; line-height: 1.5; }
+
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: var(--border-color);
+            border-radius: 2px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: var(--accent-green);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .question-title { color: var(--neon-purple); font-size: 0.85em; letter-spacing: 1px; margin-bottom: 10px; }
+        .question-text { font-size: 1.15em; line-height: 1.6; margin-bottom: 25px; min-height: 80px; }
+
+        .likert-container { display: flex; flex-direction: column; gap: 10px; }
+        .likert-btn {
+            background: transparent;
             color: var(--text-main);
             border: 1px solid var(--border-color);
             border-radius: 8px;
-            padding: 15px 20px;
-            margin-bottom: 15px;
-            font-size: 1em;
+            padding: 15px;
             text-align: left;
             cursor: pointer;
-            transition: all 0.2s ease;
+            transition: all 0.2s;
+            font-size: 1em;
+            display: flex;
+            align-items: center;
+            line-height: 1.4;
         }
-
-        .option-btn:hover {
-            border-color: var(--neon-blue);
-            background-color: rgba(88, 166, 255, 0.1);
+        .likert-btn .score-badge {
+            background: var(--border-color);
+            color: #fff;
+            border-radius: 4px;
+            padding: 4px 8px;
+            margin-right: 15px;
+            font-weight: bold;
+            font-size: 0.9em;
         }
+        .likert-btn:hover { border-color: var(--neon-blue); background: rgba(88,166,255,0.1); }
+        .stress-btn:hover { border-color: var(--neon-red); background: rgba(255,123,114,0.1); }
 
-        .start-btn {
-            background-color: var(--accent-green);
-            color: #ffffff;
+        .action-btn {
+            background: var(--accent-green);
+            color: #fff;
             border: none;
             border-radius: 6px;
-            padding: 12px 30px;
+            padding: 14px 32px;
             font-size: 1.1em;
             font-weight: bold;
             cursor: pointer;
-            transition: background-color 0.2s ease;
+            transition: background 0.2s;
+            display: block;
+            margin: 0 auto;
+        }
+        .action-btn:hover { background: var(--accent-hover); }
+
+        #result-screen { display: none; text-align: center; }
+        
+        canvas {
+            max-width: 100%;
+            height: auto;
+            margin: 20px 0;
+            display: block;
         }
 
-        .start-btn:hover {
-            background-color: var(--accent-hover);
-        }
-
-        .progress {
-            margin-bottom: 20px;
-            font-size: 0.9em;
-            color: #8b949e;
-            text-align: right;
-        }
-
-        #result-screen {
-            display: none;
-        }
-
-        .result-title {
-            font-size: 2.5em;
-            color: var(--accent-green);
-            margin: 10px 0;
-            font-weight: bold;
-        }
-
-        .result-type {
-            font-size: 1.5em;
-            color: var(--neon-blue);
-            margin-bottom: 20px;
-            letter-spacing: 4px;
-        }
-
-        .result-desc {
+        .result-code { font-size: 2em; color: var(--neon-blue); letter-spacing: 4px; font-weight: 800; margin: 10px 0; }
+        .result-title { font-size: 1.5em; color: var(--accent-green); margin-bottom: 20px; }
+        .result-desc, .stress-alert {
             text-align: left;
             line-height: 1.6;
-            background-color: rgba(0,0,0,0.2);
+            background: rgba(0,0,0,0.3);
             padding: 20px;
             border-radius: 8px;
-            border-left: 4px solid var(--accent-green);
+            margin-bottom: 20px;
         }
-        
-        .dimension-breakdown {
-            margin-top: 20px;
-            text-align: left;
-            font-size: 0.9em;
-            color: #8b949e;
-        }
+        .result-desc { border-left: 4px solid var(--neon-blue); }
+        .stress-alert { border-left: 4px solid var(--neon-red); }
+        .stress-alert h3 { color: var(--neon-red); margin-top: 0; }
+
+        .hidden { display: none !important; }
     </style>
 </head>
 <body>
 
 <div class="container" id="app">
     
-    <!-- Welcome Screen -->
+    <!-- 欢迎界面 -->
     <div id="welcome-screen">
-        <h1>ARCH 2.0 赛博生存矩阵</h1>
-        <p class="subtitle">「地球OL」玩家出厂设置鉴定器<br>不测高低，只测你在生活中的技能树点法</p>
-        <button class="start-btn" onclick="startTest()">初始化扫描</button>
+        <h1>ARCH 3.0<br>全栈认知动态模型</h1>
+        <p class="subtitle">
+            系统提示：本次测试引入了多维光谱映射与压力阈值检测。<br>
+            请基于你在真实硬核项目中的直觉进行选择。数据将被提取并生成你的八维认知雷达图与过载诊断书。
+        </p>
+        <button class="action-btn" onclick="startTest()">启动扫描协议</button>
     </div>
 
-    <!-- Question Screen -->
-    <div id="question-screen" style="display: none;">
-        <div class="progress" id="progress-text">1 / 8</div>
-        <div class="question-text" id="question-text">加载中...</div>
-        <div id="options-container">
-            <!-- Options dynamically generated here -->
-        </div>
+    <!-- 问卷界面 -->
+    <div id="question-screen" class="hidden">
+        <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+        <div class="question-title" id="question-tag">SYS.SCAN // MODULE 01</div>
+        <div class="question-text" id="question-text">Loading...</div>
+        <div class="likert-container" id="options-container"></div>
     </div>
 
-    <!-- Result Screen -->
-    <div id="result-screen">
-        <h1>你的出厂代码是</h1>
-        <div class="result-type" id="result-type">R-A-M-C</div>
-        <div class="result-title" id="result-name">【铁壁修仙者】</div>
-        <div class="result-desc" id="result-desc">加载中...</div>
-        <div class="dimension-breakdown" id="dimension-breakdown"></div>
-        <button class="start-btn" style="margin-top: 30px;" onclick="location.reload()">重新测试</button>
+    <!-- 结果界面 -->
+    <div id="result-screen" class="hidden">
+        <h2>系统诊断分析报告</h2>
+        <div class="result-code" id="result-code">L-A-M-C</div>
+        <div class="result-title" id="result-name">【载入中】</div>
+        
+        <!-- Canvas雷达图 -->
+        <canvas id="radarCanvas" width="500" height="400"></canvas>
+        
+        <div class="result-desc" id="result-desc"></div>
+        <div class="stress-alert hidden" id="stress-alert"></div>
+        
+        <button class="action-btn" style="margin-top: 20px;" onclick="location.reload()">重启测试</button>
     </div>
 
 </div>
 
 <script>
-    // 问卷数据
+    // 题库定义 (提取了多维光谱与压力状态)
     const questions = [
         {
-            dimension: "Absorption",
-            text: "当你遇到一个复杂的硬核难题（比如怎么提升某种视觉识别模型的准确率），你的第一反应是？",
+            dimension: "A_Sampling",
+            tag: "DIMENSION: ABSORPTION [采样广度]",
+            text: "当你投入一款拥有多个地区版本的策略塔防游戏时，你的精力分配通常是：",
+            type: "likert",
             options: [
-                { label: "🐙 广撒网，查阅大量相关甚至跨界领域的资料，寻找启发", value: "R" },
-                { label: "🔪 单点爆破，死磕当前核心框架的底层逻辑直到完全跑通", value: "L" }
+                { score: 1, text: "绝对聚焦单区服，死磕极致的通关阵容与资源最大化" },
+                { score: 3, text: "以一个服为主，偶尔看看其他服的新鲜生态" },
+                { score: 5, text: "全域多端扫描，热衷体验不同版本差异和新奇玩法" }
             ]
         },
         {
-            dimension: "Absorption",
-            text: "当你迷上了一款带有多个区服版本的策略养成游戏时，你的常态是：",
+            dimension: "A_Feature",
+            tag: "DIMENSION: ABSORPTION [特征偏好]",
+            text: "面对一个全新的交叉学科课题时，你最先被哪种信息吸引？",
+            type: "likert",
             options: [
-                { label: "🐙 各个服都建个小号，体验不同版本的生态和新奇玩法", value: "R" },
-                { label: "🔪 认准一个主玩区服，疯狂肝数据研究极致通关阵容", value: "L" }
+                { score: 1, text: "具象物理：实打实的实验数据、精度指标和可复现的现象" },
+                { score: 3, text: "图文参半：结合具体应用场景来理解核心概念" },
+                { score: 5, text: "抽象模型：背后的底层运作规律和理论模型（哪怕暂无数据）" }
             ]
         },
         {
-            dimension: "Reaction",
-            text: "准备开展一项长期大工程（比如毕业论文的开题或构建庞大系统）时，你更倾向于：",
+            dimension: "R_Order",
+            tag: "DIMENSION: REACTION [秩序依赖]",
+            text: "撰写核心大纲或开题报告时，你对版本和结构的控制欲是：",
+            type: "likert",
             options: [
-                { label: "⚓ 必须先制定巨细无靡的大纲，精确到每个图表的位置和版本号迭代规划（绝不把v11和v12搞混）", value: "A" },
-                { label: "🐕 大致有个方向就先上手，在混乱和不断推翻重来中找到最终方向", value: "S" }
+                { score: 1, text: "混沌自驱：想到哪写到哪，素材堆砌最后再理顺" },
+                { score: 3, text: "大纲驱动：有基础框架，但细节允许在行进中随意调整" },
+                { score: 5, text: "绝对强控：图表位置精确，版本号（如v11和v12）执行严格物理隔离" }
             ]
         },
         {
-            dimension: "Reaction",
-            text: "面对突如其来的变故（比如原定的计划全部被打乱），你的内心活动是：",
+            dimension: "R_Stress",
+            tag: "DIMENSION: REACTION [压力阈值]",
+            text: "在跑跨品种肉牛姿态估计模型时，若高压测试下预测准确率突发诡异崩溃，你的本能反应是：",
+            type: "likert",
             options: [
-                { label: "⚓ CPU瞬间过载，极度反感这种失控感", value: "A" },
-                { label: "🐕 肾上腺素飙升，甚至觉得“终于有点乐子了”", value: "S" }
+                { score: 1, text: "防御过载：感到严重焦虑和挫败，系统短期内无法理性分析" },
+                { score: 3, text: "按部就班：停下来喝杯水，按常规流程打Log排查" },
+                { score: 5, text: "自适应兴奋：突发异常激增多巴胺，兴奋切入极限Debug模式" }
             ]
         },
         {
-            dimension: "Computation",
-            text: "在处理团队或实验中出现的严重分歧时，你通常：",
+            dimension: "C_Opt",
+            tag: "DIMENSION: COMPUTATION [优化目标]",
+            text: "为非接触式自动化体型测量引入全新深度学习框架，你认为最核心的成功指标是：",
+            type: "likert",
             options: [
-                { label: "🤖 像无情的算盘，列出逻辑一二三，只看对错和最终产出", value: "M" },
-                { label: "🧽 像情绪海绵，比起绝对正确，更关注各方情绪的平衡和团队氛围", value: "O" }
+                { score: 1, text: "生态兼容：对现有养殖环境友好，牲畜无应激，操作员易上手" },
+                { score: 3, text: "双线平衡：既要在业务场景好用，也要保证一定的技术指标" },
+                { score: 5, text: "效能极限：只看模型在复杂遮挡下的识别精度与泛化能力，数据代表一切" }
             ]
         },
         {
-            dimension: "Computation",
-            text: "评价一个作品或一个项目的最终形态时，你的天平更偏向：",
+            dimension: "C_Reasoning",
+            tag: "DIMENSION: COMPUTATION [推理路径]",
+            text: "需要说服团队接受你的大胆技术设想时，你的策略通常是：",
+            type: "likert",
             options: [
-                { label: "🤖 它在技术参数、结构和逻辑上是否严密、无懈可击", value: "M" },
-                { label: "🧽 它在整体生态上是否和谐，或者是否传达了打动人的生命力", value: "O" }
+                { score: 1, text: "启发式共情：描绘愿景，讲述生动案例，敏锐捕捉对方情绪点" },
+                { score: 3, text: "混合出牌：摆出现实可行性的同时，打打团队感情牌" },
+                { score: 5, text: "自上而下演绎：甩出决策树、权威论文和无懈可击的逻辑碾压分歧" }
             ]
         },
         {
-            dimension: "Habitat",
-            text: "结束了一段极度消耗精力的工作后，你回血的方式是：",
+            dimension: "H_Boundary",
+            tag: "DIMENSION: HABITAT [边界渗透率]",
+            text: "需要进行极高强度的“深度模型调参”时，你的物理与精神状态是：",
+            type: "likert",
             options: [
-                { label: "🏰 开启物理防窥膜，拒绝一切社交，一个人苟在房间里干自己的事", value: "C" },
-                { label: "📡 变成人形路由器，立刻找朋友连麦打游戏或去群里高强度吃瓜分享", value: "N" }
+                { score: 1, text: "结界封闭：戴上降噪耳机断网，极度厌恶被打断" },
+                { score: 3, text: "半开放：接受偶尔重要消息，但最好别找我" },
+                { score: 5, text: "端口常开：在连麦或有环境噪音的地方反而更能保持专注" }
             ]
         },
         {
-            dimension: "Habitat",
-            text: "在推进一项有挑战性的工作时，你的自我认同感主要来源于：",
+            dimension: "H_Drive",
+            tag: "DIMENSION: HABITAT [驱动核心]",
+            text: "回顾过去半年，带给你最持久“颅内高潮”的瞬间是：",
+            type: "likert",
             options: [
-                { label: "🏰 “这部分核心难题是我完全独立攻克并解决的”", value: "C" },
-                { label: "📡 “我成功串联了不同的资源或人，推动了这件事情的发生”", value: "N" }
+                { score: 1, text: "内源爆破：依靠一己之力，独立攻克了折磨很久的技术瓶颈" },
+                { score: 3, text: "团队协作：与核心成员一起顺利交付了里程碑节点" },
+                { score: 5, text: "外源连接：成功串联多方资源，让一群人产生了奇妙的化学反应" }
+            ]
+        },
+        {
+            dimension: "Overload",
+            tag: "WARNING: OVERLOAD PROTOCOL [压力测试]",
+            text: "距离最终验收仅剩48小时，你的核心硬盘彻底损毁且无备份。在最初震惊过后，你进入哪种模式？",
+            type: "stress",
+            options: [
+                { id: "M_MAX", text: "【独裁暴君】情感强制关闭。冷酷且独断地命令身边所有人，容不下任何解释。" },
+                { id: "S_MAX", text: "【摆烂神仙】秩序感崩塌。觉得既然毁灭已成定局不如狂欢，拉大家去打游戏。" },
+                { id: "RC_MAX", text: "【数据黑洞】切断外部联系。疯狂且无章法地全网抓取边角料，试图奇迹缝合。" },
+                { id: "ON_MAX", text: "【情绪献祭】极度自责。不再管问题本身，而是疯狂向被牵连的团队成员道歉。" }
             ]
         }
     ];
 
-    // 结果词典
-    const archetypes = {
-        "LAMC": { name: "铁壁修仙者", desc: "戴着降噪耳机疯狂输出的硬核大佬。极度专注、抗拒无序、依靠硬逻辑、极度独立。别管你，也别碰你的代码/数据/游戏存档，你自己能改变世界。" },
-        "RSON": { name: "混沌织网者", desc: "每天高强度冲浪的社交悍匪。涉猎广泛、拥抱变化、依靠直觉平衡各方、擅长连接他人。在混乱的资源中能凭直觉攒起一个生机勃勃的生态。" },
-        "RAMN": { name: "赛博包打听", desc: "掌握第一手资讯，并能用极强的逻辑把吃到的瓜或者学到的知识整理成思维导图的群聊话事人。信息黑洞 + 强迫症整理 + 逻辑满分 + 乐于分享。" },
-        "LSOC": { name: "游牧修道士", desc: "单点钻研，但拒绝固定体系，凭直觉行事的特立独行者。你往往是某个极度垂直领域的先锋，不断推翻自我，不依赖他人的评价。" }
+    let currentIndex = 0;
+    // 存储1-5分原始数据
+    let rawScores = {
+        A_Sampling: 3, A_Feature: 3, 
+        R_Order: 3, R_Stress: 3, 
+        C_Opt: 3, C_Reasoning: 3, 
+        H_Boundary: 3, H_Drive: 3
     };
-    
-    // 默认回退结果生成
-    function getFallbackDesc(typeStr) {
-        let desc = "你的配置独特！<br><br>";
-        desc += typeStr.includes("R") ? "【索敌】你涉猎广泛，喜欢跨界；" : "【索敌】你单点爆破，极度钻研；";
-        desc += typeStr.includes("A") ? "【护甲】你需要秩序和计划带来安全感；" : "【护甲】你能在混沌和变化中找到机会；";
-        desc += typeStr.includes("M") ? "【引擎】你决策高度依赖逻辑和客观推演；" : "【引擎】你决策更看重生态直觉和情绪价值；";
-        desc += typeStr.includes("C") ? "【充电】你独立闭环，在独处中恢复能量。" : "【充电】你作为节点，在交互中获取能量。";
-        return desc;
-    }
-
-    let currentQuestion = 0;
-    let scores = { R:0, L:0, A:0, S:0, M:0, O:0, C:0, N:0 };
+    let stressChoice = "";
 
     function startTest() {
-        document.getElementById('welcome-screen').style.display = 'none';
-        document.getElementById('question-screen').style.display = 'block';
-        loadQuestion();
+        document.getElementById('welcome-screen').classList.add('hidden');
+        document.getElementById('question-screen').classList.remove('hidden');
+        renderQuestion();
     }
 
-    function loadQuestion() {
-        const q = questions[currentQuestion];
-        document.getElementById('progress-text').innerText = (currentQuestion + 1) + " / " + questions.length;
+    function renderQuestion() {
+        const q = questions[currentIndex];
+        document.getElementById('progress-fill').style.width = `${((currentIndex) / questions.length) * 100}%`;
+        document.getElementById('question-tag').innerText = q.tag;
         document.getElementById('question-text').innerText = q.text;
         
-        const optsContainer = document.getElementById('options-container');
-        optsContainer.innerHTML = '';
-        
-        q.options.forEach(opt => {
-            const btn = document.createElement('button');
-            btn.className = 'option-btn';
-            btn.innerText = opt.label;
-            btn.onclick = () => selectOption(opt.value);
-            optsContainer.appendChild(btn);
-        });
-    }
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
 
-    function selectOption(val) {
-        scores[val]++;
-        currentQuestion++;
-        if (currentQuestion < questions.length) {
-            loadQuestion();
+        if (q.type === 'likert') {
+            q.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'likert-btn';
+                btn.innerHTML = `<span class="score-badge">${opt.score}</span> ${opt.text}`;
+                btn.onclick = () => handleAnswer(q.dimension, opt.score);
+                container.appendChild(btn);
+            });
         } else {
-            showResult();
+            q.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'likert-btn stress-btn';
+                btn.innerHTML = `<strong>!!</strong>&nbsp;&nbsp;${opt.text}`;
+                btn.onclick = () => handleAnswer("Overload", opt.id);
+                container.appendChild(btn);
+            });
         }
     }
 
-    function showResult() {
-        document.getElementById('question-screen').style.display = 'none';
-        document.getElementById('result-screen').style.display = 'block';
-
-        // 计算最终字母
-        const resR = scores.R > scores.L ? "R" : "L";
-        const resA = scores.A > scores.S ? "A" : "S";
-        const resM = scores.M > scores.O ? "M" : "O";
-        const resC = scores.C > scores.N ? "C" : "N";
-        
-        const finalType = resR + resA + resM + resC;
-        
-        document.getElementById('result-type').innerText = finalType;
-        
-        if (archetypes[finalType]) {
-            document.getElementById('result-name').innerText = "【" + archetypes[finalType].name + "】";
-            document.getElementById('result-desc').innerHTML = archetypes[finalType].desc;
+    function handleAnswer(dimension, value) {
+        if (dimension === "Overload") {
+            stressChoice = value;
         } else {
-            document.getElementById('result-name').innerText = "【稀有变异体】";
-            document.getElementById('result-desc').innerHTML = getFallbackDesc(finalType);
+            rawScores[dimension] = value;
         }
+
+        currentIndex++;
+        if (currentIndex < questions.length) {
+            renderQuestion();
+        } else {
+            generateResult();
+        }
+    }
+
+    function generateResult() {
+        document.getElementById('question-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+
+        // 计算四大主维度倾向 (A, R, C, H)
+        // A: 1=L(激光), 5=R(雷达) -> Score = (Q1 + Q2)
+        const scoreA = rawScores.A_Sampling + rawScores.A_Feature; // 2~10. >6 -> R, else L
+        // R: Q3(1=S, 5=A), Q4(1=A, 5=S) -> 转换为S倾向: (6-Q3) + Q4
+        const scoreR_S_leaning = (6 - rawScores.R_Order) + rawScores.R_Stress; // >6 -> S, else A
+        // C: 1=O(有机), 5=M(机械)
+        const scoreC = rawScores.C_Opt + rawScores.C_Reasoning; // >6 -> M, else O
+        // H: 1=C(城堡), 5=N(网络)
+        const scoreH = rawScores.H_Boundary + rawScores.H_Drive; // >6 -> N, else C
+
+        let finalType = "";
+        finalType += (scoreA > 6) ? "R" : "L";
+        finalType += (scoreR_S_leaning > 6) ? "S" : "A";
+        finalType += (scoreC > 6) ? "M" : "O";
+        finalType += (scoreH > 6) ? "N" : "C";
+
+        document.getElementById('result-code').innerText = finalType;
+
+        // 基础稳态文本匹配
+        const typeDict = {
+            "LAMC": { name: "精密算力塔", desc: "高抗扰动，依赖严密逻辑与封闭环境运作。你是代码与模型的绝对守护者。" },
+            "RSON": { name: "生态调度员", desc: "高容错率，依赖情绪直觉与多节点交互运作。你能在混沌中催生生机勃勃的项目。" },
+            "RAMN": { name: "全域架构师", desc: "广谱捕获信息并将其转化为底层秩序。你是群体中提供降维打击的最强大脑。" },
+            "LSOC": { name: "游牧修行者", desc: "极度聚焦但拒绝固定体系，凭直觉驱动。你是学术或技术领域特立独行的先锋。" }
+        };
+
+        let resultObj = typeDict[finalType] || { 
+            name: "罕见变异构架", 
+            desc: "你的参数组合突破了基础预设模型。你兼具了矛盾的属性，能够在特定复杂场景下执行超常规的信息处理协议。"
+        };
+
+        document.getElementById('result-name').innerText = resultObj.name;
+        document.getElementById('result-desc').innerText = resultObj.desc;
+
+        // 处理过载协议文本
+        const stressAlert = document.getElementById('stress-alert');
+        stressAlert.classList.remove('hidden');
+        let stressText = "<h3>⚠ 系统警告：检测到过载变异</h3>根据压力测试，当面临系统级崩溃时，你的底层架构将强制越权覆盖：<br>";
+        if (stressChoice === "M_MAX") stressText += "<b>独裁暴君模式激活：</b> 情感中枢宕机，算力全部接管。你将展现出不近人情但极度高效的止损能力。";
+        if (stressChoice === "S_MAX") stressText += "<b>混沌游乐场激活：</b> 秩序参数清零。你对荒诞表现出惊人的适应力，用彻底的黑色幽默解构压力。";
+        if (stressChoice === "RC_MAX") stressText += "<b>黑洞缝合模式激活：</b> 进入极端封闭的数据吞噬态。你会用匪夷所思的跨界素材拼凑出勉强能跑的“奇迹系统”。";
+        if (stressChoice === "ON_MAX") stressText += "<b>情绪防波堤激活：</b> 逻辑中枢降权。你将自身算力全部用于维持团队的情感网络不断裂，牺牲个体的技术产出。";
+        stressAlert.innerHTML = stressText;
+
+        // 绘制多维雷达图
+        drawRadarChart();
+    }
+
+    function drawRadarChart() {
+        const canvas = document.getElementById('radarCanvas');
+        const ctx = canvas.getContext('2d');
+        const cw = canvas.width;
+        const ch = canvas.height;
+        const cx = cw / 2;
+        const cy = ch / 2;
+        const maxRadius = 120;
+
+        // 准备极坐标系数据 (归一化到 0.2 - 1.0 之间，避免中心缩成一点)
+        // 映射逻辑: (score-1)/4 = 0.0~1.0 -> 缩放到 0.2~1.0
+        const normalize = (val) => 0.2 + ((val - 1) / 4) * 0.8;
         
-        document.getElementById('dimension-breakdown').innerHTML = `
-            数据诊断反馈：<br>
-            信息捕获: ${scores.R}R / ${scores.L}L <br>
-            应对变化: ${scores.A}A / ${scores.S}S <br>
-            决策引擎: ${scores.M}M / ${scores.O}O <br>
-            能量拓扑: ${scores.C}C / ${scores.N}N
-        `;
+        const dataPoints = [
+            { label: "广谱扫描", val: normalize(rawScores.A_Sampling) },
+            { label: "抽象建构", val: normalize(rawScores.A_Feature) },
+            { label: "混沌容错", val: normalize(rawScores.R_Stress) },
+            { label: "秩序强控", val: normalize(rawScores.R_Order) },
+            { label: "效能驱动", val: normalize(rawScores.C_Opt) },
+            { label: "逻辑演绎", val: normalize(rawScores.C_Reasoning) },
+            { label: "端口开放", val: normalize(rawScores.H_Boundary) },
+            { label: "外源驱动", val: normalize(rawScores.H_Drive) }
+        ];
+
+        ctx.clearRect(0, 0, cw, ch);
+
+        // 绘制蜘蛛网背景
+        const levels = 4;
+        ctx.strokeStyle = "rgba(88, 166, 255, 0.15)";
+        ctx.lineWidth = 1;
+        for (let j = 1; j <= levels; j++) {
+            let r = maxRadius * (j / levels);
+            ctx.beginPath();
+            for (let i = 0; i < 8; i++) {
+                let angle = -Math.PI / 2 + (i * 2 * Math.PI) / 8;
+                let x = cx + r * Math.cos(angle);
+                let y = cy + r * Math.sin(angle);
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.closePath();
+            ctx.stroke();
+        }
+
+        // 绘制对角轴线与文本标签
+        ctx.font = "12px 'Segoe UI', sans-serif";
+        ctx.fillStyle = "#8b949e";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        for (let i = 0; i < 8; i++) {
+            let angle = -Math.PI / 2 + (i * 2 * Math.PI) / 8;
+            let xEdge = cx + maxRadius * Math.cos(angle);
+            let yEdge = cy + maxRadius * Math.sin(angle);
+            
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(xEdge, yEdge);
+            ctx.stroke();
+
+            // 绘制标签位置
+            let xLabel = cx + (maxRadius + 25) * Math.cos(angle);
+            let yLabel = cy + (maxRadius + 15) * Math.sin(angle);
+            ctx.fillText(dataPoints[i].label, xLabel, yLabel);
+        }
+
+        // 绘制用户数据多边形
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+            let angle = -Math.PI / 2 + (i * 2 * Math.PI) / 8;
+            let r = maxRadius * dataPoints[i].val;
+            let x = cx + r * Math.cos(angle);
+            let y = cy + r * Math.sin(angle);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        
+        ctx.fillStyle = "rgba(46, 160, 67, 0.35)";
+        ctx.fill();
+        ctx.strokeStyle = "#3fb950";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        
+        // 绘制数据点发光节点
+        ctx.fillStyle = "#fff";
+        for (let i = 0; i < 8; i++) {
+            let angle = -Math.PI / 2 + (i * 2 * Math.PI) / 8;
+            let r = maxRadius * dataPoints[i].val;
+            let x = cx + r * Math.cos(angle);
+            let y = cy + r * Math.sin(angle);
+            ctx.beginPath();
+            ctx.arc(x, y, 4, 0, Math.PI * 2);
+            ctx.fill();
+        }
     }
 </script>
 
