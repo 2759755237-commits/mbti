@@ -1,1 +1,327 @@
-# mbti
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARCH 2.0 赛博生存矩阵</title>
+    <style>
+        :root {
+            --bg-color: #0d1117;
+            --panel-bg: #161b22;
+            --text-main: #c9d1d9;
+            --accent-green: #2ea043;
+            --accent-hover: #3fb950;
+            --neon-blue: #58a6ff;
+            --border-color: #30363d;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 40px;
+            max-width: 600px;
+            width: 90%;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            text-align: center;
+        }
+
+        h1 {
+            color: var(--neon-blue);
+            margin-bottom: 10px;
+            font-size: 1.8em;
+            letter-spacing: 1px;
+        }
+
+        p.subtitle {
+            color: #8b949e;
+            font-size: 0.9em;
+            margin-bottom: 30px;
+        }
+
+        .question-text {
+            font-size: 1.2em;
+            line-height: 1.5;
+            margin-bottom: 30px;
+            text-align: left;
+            min-height: 80px;
+        }
+
+        .option-btn {
+            display: block;
+            width: 100%;
+            background-color: transparent;
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 15px 20px;
+            margin-bottom: 15px;
+            font-size: 1em;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .option-btn:hover {
+            border-color: var(--neon-blue);
+            background-color: rgba(88, 166, 255, 0.1);
+        }
+
+        .start-btn {
+            background-color: var(--accent-green);
+            color: #ffffff;
+            border: none;
+            border-radius: 6px;
+            padding: 12px 30px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        .start-btn:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .progress {
+            margin-bottom: 20px;
+            font-size: 0.9em;
+            color: #8b949e;
+            text-align: right;
+        }
+
+        #result-screen {
+            display: none;
+        }
+
+        .result-title {
+            font-size: 2.5em;
+            color: var(--accent-green);
+            margin: 10px 0;
+            font-weight: bold;
+        }
+
+        .result-type {
+            font-size: 1.5em;
+            color: var(--neon-blue);
+            margin-bottom: 20px;
+            letter-spacing: 4px;
+        }
+
+        .result-desc {
+            text-align: left;
+            line-height: 1.6;
+            background-color: rgba(0,0,0,0.2);
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid var(--accent-green);
+        }
+        
+        .dimension-breakdown {
+            margin-top: 20px;
+            text-align: left;
+            font-size: 0.9em;
+            color: #8b949e;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="app">
+    
+    <!-- Welcome Screen -->
+    <div id="welcome-screen">
+        <h1>ARCH 2.0 赛博生存矩阵</h1>
+        <p class="subtitle">「地球OL」玩家出厂设置鉴定器<br>不测高低，只测你在生活中的技能树点法</p>
+        <button class="start-btn" onclick="startTest()">初始化扫描</button>
+    </div>
+
+    <!-- Question Screen -->
+    <div id="question-screen" style="display: none;">
+        <div class="progress" id="progress-text">1 / 8</div>
+        <div class="question-text" id="question-text">加载中...</div>
+        <div id="options-container">
+            <!-- Options dynamically generated here -->
+        </div>
+    </div>
+
+    <!-- Result Screen -->
+    <div id="result-screen">
+        <h1>你的出厂代码是</h1>
+        <div class="result-type" id="result-type">R-A-M-C</div>
+        <div class="result-title" id="result-name">【铁壁修仙者】</div>
+        <div class="result-desc" id="result-desc">加载中...</div>
+        <div class="dimension-breakdown" id="dimension-breakdown"></div>
+        <button class="start-btn" style="margin-top: 30px;" onclick="location.reload()">重新测试</button>
+    </div>
+
+</div>
+
+<script>
+    // 问卷数据
+    const questions = [
+        {
+            dimension: "Absorption",
+            text: "当你遇到一个复杂的硬核难题（比如怎么提升某种视觉识别模型的准确率），你的第一反应是？",
+            options: [
+                { label: "🐙 广撒网，查阅大量相关甚至跨界领域的资料，寻找启发", value: "R" },
+                { label: "🔪 单点爆破，死磕当前核心框架的底层逻辑直到完全跑通", value: "L" }
+            ]
+        },
+        {
+            dimension: "Absorption",
+            text: "当你迷上了一款带有多个区服版本的策略养成游戏时，你的常态是：",
+            options: [
+                { label: "🐙 各个服都建个小号，体验不同版本的生态和新奇玩法", value: "R" },
+                { label: "🔪 认准一个主玩区服，疯狂肝数据研究极致通关阵容", value: "L" }
+            ]
+        },
+        {
+            dimension: "Reaction",
+            text: "准备开展一项长期大工程（比如毕业论文的开题或构建庞大系统）时，你更倾向于：",
+            options: [
+                { label: "⚓ 必须先制定巨细无靡的大纲，精确到每个图表的位置和版本号迭代规划（绝不把v11和v12搞混）", value: "A" },
+                { label: "🐕 大致有个方向就先上手，在混乱和不断推翻重来中找到最终方向", value: "S" }
+            ]
+        },
+        {
+            dimension: "Reaction",
+            text: "面对突如其来的变故（比如原定的计划全部被打乱），你的内心活动是：",
+            options: [
+                { label: "⚓ CPU瞬间过载，极度反感这种失控感", value: "A" },
+                { label: "🐕 肾上腺素飙升，甚至觉得“终于有点乐子了”", value: "S" }
+            ]
+        },
+        {
+            dimension: "Computation",
+            text: "在处理团队或实验中出现的严重分歧时，你通常：",
+            options: [
+                { label: "🤖 像无情的算盘，列出逻辑一二三，只看对错和最终产出", value: "M" },
+                { label: "🧽 像情绪海绵，比起绝对正确，更关注各方情绪的平衡和团队氛围", value: "O" }
+            ]
+        },
+        {
+            dimension: "Computation",
+            text: "评价一个作品或一个项目的最终形态时，你的天平更偏向：",
+            options: [
+                { label: "🤖 它在技术参数、结构和逻辑上是否严密、无懈可击", value: "M" },
+                { label: "🧽 它在整体生态上是否和谐，或者是否传达了打动人的生命力", value: "O" }
+            ]
+        },
+        {
+            dimension: "Habitat",
+            text: "结束了一段极度消耗精力的工作后，你回血的方式是：",
+            options: [
+                { label: "🏰 开启物理防窥膜，拒绝一切社交，一个人苟在房间里干自己的事", value: "C" },
+                { label: "📡 变成人形路由器，立刻找朋友连麦打游戏或去群里高强度吃瓜分享", value: "N" }
+            ]
+        },
+        {
+            dimension: "Habitat",
+            text: "在推进一项有挑战性的工作时，你的自我认同感主要来源于：",
+            options: [
+                { label: "🏰 “这部分核心难题是我完全独立攻克并解决的”", value: "C" },
+                { label: "📡 “我成功串联了不同的资源或人，推动了这件事情的发生”", value: "N" }
+            ]
+        }
+    ];
+
+    // 结果词典
+    const archetypes = {
+        "LAMC": { name: "铁壁修仙者", desc: "戴着降噪耳机疯狂输出的硬核大佬。极度专注、抗拒无序、依靠硬逻辑、极度独立。别管你，也别碰你的代码/数据/游戏存档，你自己能改变世界。" },
+        "RSON": { name: "混沌织网者", desc: "每天高强度冲浪的社交悍匪。涉猎广泛、拥抱变化、依靠直觉平衡各方、擅长连接他人。在混乱的资源中能凭直觉攒起一个生机勃勃的生态。" },
+        "RAMN": { name: "赛博包打听", desc: "掌握第一手资讯，并能用极强的逻辑把吃到的瓜或者学到的知识整理成思维导图的群聊话事人。信息黑洞 + 强迫症整理 + 逻辑满分 + 乐于分享。" },
+        "LSOC": { name: "游牧修道士", desc: "单点钻研，但拒绝固定体系，凭直觉行事的特立独行者。你往往是某个极度垂直领域的先锋，不断推翻自我，不依赖他人的评价。" }
+    };
+    
+    // 默认回退结果生成
+    function getFallbackDesc(typeStr) {
+        let desc = "你的配置独特！<br><br>";
+        desc += typeStr.includes("R") ? "【索敌】你涉猎广泛，喜欢跨界；" : "【索敌】你单点爆破，极度钻研；";
+        desc += typeStr.includes("A") ? "【护甲】你需要秩序和计划带来安全感；" : "【护甲】你能在混沌和变化中找到机会；";
+        desc += typeStr.includes("M") ? "【引擎】你决策高度依赖逻辑和客观推演；" : "【引擎】你决策更看重生态直觉和情绪价值；";
+        desc += typeStr.includes("C") ? "【充电】你独立闭环，在独处中恢复能量。" : "【充电】你作为节点，在交互中获取能量。";
+        return desc;
+    }
+
+    let currentQuestion = 0;
+    let scores = { R:0, L:0, A:0, S:0, M:0, O:0, C:0, N:0 };
+
+    function startTest() {
+        document.getElementById('welcome-screen').style.display = 'none';
+        document.getElementById('question-screen').style.display = 'block';
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        const q = questions[currentQuestion];
+        document.getElementById('progress-text').innerText = (currentQuestion + 1) + " / " + questions.length;
+        document.getElementById('question-text').innerText = q.text;
+        
+        const optsContainer = document.getElementById('options-container');
+        optsContainer.innerHTML = '';
+        
+        q.options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt.label;
+            btn.onclick = () => selectOption(opt.value);
+            optsContainer.appendChild(btn);
+        });
+    }
+
+    function selectOption(val) {
+        scores[val]++;
+        currentQuestion++;
+        if (currentQuestion < questions.length) {
+            loadQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    function showResult() {
+        document.getElementById('question-screen').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'block';
+
+        // 计算最终字母
+        const resR = scores.R > scores.L ? "R" : "L";
+        const resA = scores.A > scores.S ? "A" : "S";
+        const resM = scores.M > scores.O ? "M" : "O";
+        const resC = scores.C > scores.N ? "C" : "N";
+        
+        const finalType = resR + resA + resM + resC;
+        
+        document.getElementById('result-type').innerText = finalType;
+        
+        if (archetypes[finalType]) {
+            document.getElementById('result-name').innerText = "【" + archetypes[finalType].name + "】";
+            document.getElementById('result-desc').innerHTML = archetypes[finalType].desc;
+        } else {
+            document.getElementById('result-name').innerText = "【稀有变异体】";
+            document.getElementById('result-desc').innerHTML = getFallbackDesc(finalType);
+        }
+        
+        document.getElementById('dimension-breakdown').innerHTML = `
+            数据诊断反馈：<br>
+            信息捕获: ${scores.R}R / ${scores.L}L <br>
+            应对变化: ${scores.A}A / ${scores.S}S <br>
+            决策引擎: ${scores.M}M / ${scores.O}O <br>
+            能量拓扑: ${scores.C}C / ${scores.N}N
+        `;
+    }
+</script>
+
+</body>
+</html>
